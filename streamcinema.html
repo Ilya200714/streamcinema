@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamCinema - Онлайн-кинотеатр</title>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+    
+    <!-- CDN Библиотеки CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9.0.0/swiper-bundle.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- PWA манифест -->
+    <link rel="manifest" id="manifest">
+    
+    <style>
+        /* Базовые стили */
+        :root {
+            --primary: #E50914;
+            --primary-dark: #B20710;
+            --background: #141414;
+            --secondary-bg: #222;
+            --card-bg: #2a2a2a;
+            --text: #FFFFFF;
+            --text-secondary: #808080;
+            --accent: #0071EB;
+            --success: #46d369;
+            --border-radius: 4px;
+            --transition: all 0.3s ease;
+        }
+        
+        .light-theme {
+            --background: #f5f5f5;
+            --secondary-bg: #ffffff;
+            --card-bg: #f9f9f9;
+            --text: #333333;
+            --text-secondary: #666666;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            transition: var(--transition);
+        }
+        
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        ul {
+            list-style: none;
+        }
+        
+        button, input {
+            font-family: inherit;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Стили для заголовков */
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        h3 {
+            font-size: 1.4rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Кнопки */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .btn:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .btn-secondary {
+            background-color: rgba(109, 109, 110, 0.7);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: rgba(109, 109, 110, 0.9);
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .btn-outline:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn-icon {
+            padding: 8px;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .btn-icon:hover {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+        
+        /* Хедер */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 10%, transparent);
+            padding: 20px 0;
+            transition: var(--transition);
+        }
+        
+        .header.scrolled {
+            background-color: var(--background);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .logo i {
+            margin-right: 10px;
+        }
+        
+        .nav {
+            display: flex;
+            align-items: center;
+        }
+        
+        .nav-list {
+            display: flex;
+            gap: 24px;
+        }
+        
+        .nav-link {
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        
+        .search-container {
+            position: relative;
+            margin: 0 24px;
+        }
+        
+        .search-input {
+            width: 300px;
+            padding: 10px 16px;
+            background-color: rgba(0, 0, 0, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius);
+            color: white;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: rgba(0, 0, 0, 0.9);
+            width: 400px;
+        }
+        
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background-color: var(--secondary-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 100;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .search-results.active {
+            display: block;
+        }
+        
+        .search-result-item {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .search-result-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .search-result-poster {
+            width: 40px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 2px;
+        }
+        
+        .search-result-info h4 {
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+        
+        .search-result-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .user-menu {
+            position: relative;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 200px;
+            background-color: var(--secondary-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 100;
+        }
+        
+        .user-dropdown.active {
+            display: block;
+        }
+        
+        .user-dropdown-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .user-dropdown-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        /* Герой секция */
+        .hero-section {
+            position: relative;
+            height: 80vh;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .hero-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .hero-backdrop::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(20,20,20,0.9) 0%, rgba(20,20,20,0.7) 50%, rgba(20,20,20,0.1) 100%);
+        }
+        
+        .hero-backdrop img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .hero-content {
+            max-width: 600px;
+            z-index: 1;
+        }
+        
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.1;
+        }
+        
+        .hero-meta {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .hero-rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--success);
+        }
+        
+        .hero-year, .hero-duration, .hero-age-rating {
+            color: var(--text-secondary);
+        }
+        
+        .hero-description {
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .hero-actions {
+            display: flex;
+            gap: 15px;
+        }
+        
+        /* Секции фильмов */
+        .movies-section {
+            margin-bottom: 50px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .movie-card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+        
+        .movie-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .movie-poster {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+        
+        .movie-info {
+            padding: 15px;
+        }
+        
+        .movie-title {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .movie-rating {
+            color: var(--success);
+            font-weight: 500;
+        }
+        
+        .movie-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: var(--transition);
+            padding: 20px;
+        }
+        
+        .movie-card:hover .movie-overlay {
+            opacity: 1;
+        }
+        
+        .movie-overlay-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .movie-overlay-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        /* Swiper карусель */
+        .swiper {
+            width: 100%;
+            height: 300px;
+        }
+        
+        .swiper-slide {
+            position: relative;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+        
+        .swiper-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .swiper-slide-content {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+        }
+        
+        .swiper-slide-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        /* Видеоплеер */
+        .video-player-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .video-player-container.active {
+            display: flex;
+        }
+        
+        .video-player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.9);
+        }
+        
+        .video-player-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+        
+        .video-player-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .video-player-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        #video-player {
+            width: 100%;
+            max-width: 1200px;
+            height: auto;
+            max-height: 80vh;
+        }
+        
+        .video-js .vjs-control-bar {
+            background: rgba(0, 0, 0, 0.7);
+        }
+        
+        /* Страницы */
+        .page {
+            display: none;
+            padding-top: 100px;
+            min-height: 100vh;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        /* Профиль */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .profile-avatar-large {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 3rem;
+        }
+        
+        .profile-info h2 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .profile-info p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+        
+        .profile-tabs {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+        }
+        
+        .profile-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            border-bottom: 3px solid transparent;
+        }
+        
+        .profile-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        
+        .profile-tab-content {
+            display: none;
+        }
+        
+        .profile-tab-content.active {
+            display: block;
+        }
+        
+        /* Админ панель */
+        .admin-form {
+            background-color: var(--secondary-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            margin-bottom: 40px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius);
+            color: var(--text);
+            font-size: 1rem;
+        }
+        
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 1024px) {
+            .hero-title {
+                font-size: 2.8rem;
+            }
+            
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            }
+            
+            .search-input {
+                width: 250px;
+            }
+            
+            .search-input:focus {
+                width: 300px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .nav-list {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                background-color: var(--background);
+                flex-direction: column;
+                padding: 80px 30px 30px;
+                transition: var(--transition);
+                z-index: 999;
+            }
+            
+            .nav-list.active {
+                left: 0;
+            }
+            
+            .nav-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 998;
+                display: none;
+            }
+            
+            .nav-overlay.active {
+                display: block;
+            }
+            
+            .search-container {
+                margin: 0 15px;
+            }
+            
+            .search-input {
+                width: 200px;
+            }
+            
+            .search-input:focus {
+                width: 250px;
+            }
+            
+            .hero-section {
+                height: 60vh;
+            }
+            
+            .hero-title {
+                font-size: 2.2rem;
+            }
+            
+            .hero-description {
+                font-size: 1rem;
+            }
+            
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .profile-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .hero-title {
+                font-size: 1.8rem;
+            }
+            
+            .hero-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .search-input {
+                width: 150px;
+                padding: 8px 12px;
+            }
+            
+            .search-input:focus {
+                width: 180px;
+            }
+            
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            
+            .movie-poster {
+                height: 200px;
+            }
+        }
+        
+        /* Утилиты */
+        .hidden {
+            display: none !important;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background-color: var(--primary);
+            color: white;
+            border-radius: 2px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .top-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: var(--accent);
+            z-index: 1;
+        }
+        
+        /* PWA установка */
+        .pwa-install-prompt {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--secondary-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            max-width: 350px;
+            z-index: 1001;
+            display: none;
+        }
+        
+        .pwa-install-prompt.active {
+            display: block;
+        }
+        
+        .pwa-install-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .pwa-install-title {
+            font-weight: 500;
+        }
+        
+        .pwa-install-close {
+            background: none;
+            border: none;
+            color: var(--text);
+            cursor: pointer;
+        }
+        
+        .pwa-install-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Хедер -->
+    <header class="header">
+        <div class="container header-container">
+            <div class="logo">
+                <i class="fas fa-film"></i>
+                StreamCinema
+            </div>
+            
+            <button class="mobile-menu-btn" id="mobile-menu-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <div class="nav-overlay" id="nav-overlay"></div>
+            
+            <nav class="nav">
+                <ul class="nav-list" id="nav-list">
+                    <li><a href="#home" class="nav-link" data-page="home">Главная</a></li>
+                    <li><a href="#movies" class="nav-link" data-page="movies">Фильмы</a></li>
+                    <li><a href="#series" class="nav-link" data-page="series">Сериалы</a></li>
+                    <li><a href="#profile" class="nav-link" data-page="profile">Мой профиль</a></li>
+                    <li><a href="#admin" class="nav-link" data-page="admin">Админ-панель</a></li>
+                </ul>
+                
+                <div class="search-container">
+                    <input type="text" class="search-input" id="search-input" placeholder="Поиск фильмов и сериалов...">
+                    <div class="search-results" id="search-results"></div>
+                </div>
+                
+                <div class="user-menu">
+                    <div class="user-avatar" id="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-dropdown" id="user-dropdown">
+                        <div class="user-dropdown-item" id="profile-link">
+                            <i class="fas fa-user-circle"></i> Профиль
+                        </div>
+                        <div class="user-dropdown-item" id="settings-link">
+                            <i class="fas fa-cog"></i> Настройки
+                        </div>
+                        <div class="user-dropdown-item" id="theme-toggle">
+                            <i class="fas fa-moon"></i> Темная тема
+                        </div>
+                        <div class="user-dropdown-item" id="logout-btn">
+                            <i class="fas fa-sign-out-alt"></i> Выйти
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+    
+    <!-- Главная страница -->
+    <main id="home" class="page active">
+        <!-- Герой секция -->
+        <section class="hero-section">
+            <div class="hero-backdrop">
+                <div style="width:100%;height:100%;background:linear-gradient(90deg, #0f0c29, #302b63, #24243e);"></div>
+            </div>
+            <div class="container hero-content">
+                <h1 class="hero-title">Дюна: Часть вторая</h1>
+                <div class="hero-meta">
+                    <div class="hero-rating">
+                        <i class="fas fa-star"></i> 8.8
+                    </div>
+                    <div class="hero-year">2024</div>
+                    <div class="hero-duration">2ч 46м</div>
+                    <div class="hero-age-rating">16+</div>
+                </div>
+                <p class="hero-description">
+                    Продолжение эпической саги по мотивам романа Фрэнка Герберта. Пол Атрейдес объединяется с Чан и фрименами, чтобы отомстить заговорщикам, убившим его семью, и пытается предотвратить ужасное будущее, которое видит в своих снах.
+                </p>
+                <div class="hero-actions">
+                    <button class="btn" id="hero-play-btn">
+                        <i class="fas fa-play"></i> Смотреть
+                    </button>
+                    <button class="btn btn-secondary" id="hero-info-btn">
+                        <i class="fas fa-info-circle"></i> Подробнее
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <div class="container">
+            <!-- Карусель популярных фильмов -->
+            <section class="movies-section">
+                <div class="section-header">
+                    <h2>Сейчас популярно</h2>
+                    <a href="#movies" class="btn btn-outline" data-page="movies">Все фильмы</a>
+                </div>
+                <div class="swiper" id="popular-swiper">
+                    <div class="swiper-wrapper">
+                        <!-- Слайды будут добавлены через JavaScript -->
+                    </div>
+                    <div class="swiper-button-next"></div>
+                    <div class="swiper-button-prev"></div>
+                </div>
+            </section>
+            
+            <!-- Рекомендации -->
+            <section class="movies-section">
+                <div class="section-header">
+                    <h2>Рекомендуем вам</h2>
+                </div>
+                <div class="movies-grid" id="recommended-movies">
+                    <!-- Фильмы будут добавлены через JavaScript -->
+                </div>
+            </section>
+            
+            <!-- Продолжить просмотр -->
+            <section class="movies-section">
+                <div class="section-header">
+                    <h2>Продолжить просмотр</h2>
+                </div>
+                <div class="movies-grid" id="continue-watching">
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <p>У вас нет фильмов для продолжения просмотра</p>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Новинки -->
+            <section class="movies-section">
+                <div class="section-header">
+                    <h2>Новинки</h2>
+                </div>
+                <div class="movies-grid" id="new-movies">
+                    <!-- Фильмы будут добавлены через JavaScript -->
+                </div>
+            </section>
+            
+            <!-- Топ 10 -->
+            <section class="movies-section">
+                <div class="section-header">
+                    <h2>Топ 10 сегодня</h2>
+                </div>
+                <div class="movies-grid" id="top-movies">
+                    <!-- Фильмы будут добавлены через JavaScript -->
+                </div>
+            </section>
+        </div>
+    </main>
+    
+    <!-- Страница фильмов -->
+    <section id="movies" class="page">
+        <div class="container">
+            <div class="section-header">
+                <h1>Все фильмы</h1>
+                <div class="filter-controls">
+                    <select class="form-select" id="genre-filter">
+                        <option value="">Все жанры</option>
+                        <option value="боевик">Боевик</option>
+                        <option value="комедия">Комедия</option>
+                        <option value="драма">Драма</option>
+                        <option value="фантастика">Фантастика</option>
+                        <option value="ужасы">Ужасы</option>
+                        <option value="триллер">Триллер</option>
+                        <option value="детектив">Детектив</option>
+                        <option value="мелодрама">Мелодрама</option>
+                        <option value="приключения">Приключения</option>
+                    </select>
+                    <select class="form-select" id="year-filter">
+                        <option value="">Все годы</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                        <option value="2021">2021</option>
+                        <option value="2020">2020</option>
+                        <option value="2019">2019</option>
+                        <option value="2018">2018</option>
+                        <option value="2017">2017</option>
+                    </select>
+                    <select class="form-select" id="sort-filter">
+                        <option value="rating">По рейтингу</option>
+                        <option value="year">По году</option>
+                        <option value="title">По названию</option>
+                    </select>
+                </div>
+            </div>
+            <div class="movies-grid" id="all-movies">
+                <!-- Фильмы будут добавлены через JavaScript -->
+            </div>
+        </div>
+    </section>
+    
+    <!-- Страница сериалов -->
+    <section id="series" class="page">
+        <div class="container">
+            <h1>Сериалы</h1>
+            <div class="movies-grid" id="series-grid">
+                <!-- Сериалы будут добавлены через JavaScript -->
+            </div>
+        </div>
+    </section>
+    
+    <!-- Страница профиля -->
+    <section id="profile" class="page">
+        <div class="container">
+            <div class="profile-header">
+                <div class="profile-avatar-large">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-info">
+                    <h2 id="profile-username">Пользователь</h2>
+                    <p id="profile-email">user@streamcinema.com</p>
+                    <p id="profile-plan">Премиум подписка</p>
+                </div>
+            </div>
+            
+            <div class="profile-tabs">
+                <div class="profile-tab active" data-tab="history">История просмотров</div>
+                <div class="profile-tab" data-tab="favorites">Избранное</div>
+                <div class="profile-tab" data-tab="watchlist">Смотреть позже</div>
+                <div class="profile-tab" data-tab="settings">Настройки</div>
+            </div>
+            
+            <div class="profile-tab-content active" id="history-tab">
+                <div class="movies-grid" id="history-movies">
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <p>Вы еще ничего не смотрели</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="profile-tab-content" id="favorites-tab">
+                <div class="movies-grid" id="favorite-movies">
+                    <div class="empty-state">
+                        <i class="fas fa-heart"></i>
+                        <p>У вас нет избранных фильмов</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="profile-tab-content" id="watchlist-tab">
+                <div class="movies-grid" id="watchlist-movies">
+                    <div class="empty-state">
+                        <i class="fas fa-clock"></i>
+                        <p>Ваш список "Посмотреть позже" пуст</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="profile-tab-content" id="settings-tab">
+                <div class="admin-form">
+                    <h3>Настройки профиля</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="settings-username">Имя пользователя</label>
+                        <input type="text" class="form-input" id="settings-username" value="Пользователь">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="settings-email">Email</label>
+                        <input type="email" class="form-input" id="settings-email" value="user@streamcinema.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="settings-password">Новый пароль</label>
+                        <input type="password" class="form-input" id="settings-password" placeholder="Введите новый пароль">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="settings-theme">Тема</label>
+                        <select class="form-select" id="settings-theme">
+                            <option value="dark">Темная</option>
+                            <option value="light">Светлая</option>
+                        </select>
+                    </div>
+                    <button class="btn" id="save-settings">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Админ-панель -->
+    <section id="admin" class="page">
+        <div class="container">
+            <h1>Админ-панель</h1>
+            
+            <div class="admin-form">
+                <h2>Добавить новый фильм</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="movie-title">Название фильма</label>
+                        <input type="text" class="form-input" id="movie-title" placeholder="Введите название фильма">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="movie-year">Год выпуска</label>
+                        <input type="number" class="form-input" id="movie-year" placeholder="2024" min="1900" max="2030">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="movie-description">Описание</label>
+                    <textarea class="form-textarea" id="movie-description" placeholder="Введите описание фильма"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="movie-rating">Рейтинг</label>
+                        <input type="number" class="form-input" id="movie-rating" placeholder="8.5" step="0.1" min="0" max="10">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="movie-duration">Продолжительность</label>
+                        <input type="text" class="form-input" id="movie-duration" placeholder="2ч 18м">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="movie-genres">Жанры (через запятую)</label>
+                    <input type="text" class="form-input" id="movie-genres" placeholder="боевик, триллер, фантастика">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="movie-poster">Ссылка на постер</label>
+                    <input type="text" class="form-input" id="movie-poster" placeholder="https://example.com/poster.jpg">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="movie-trailer">ID трейлера на YouTube</label>
+                    <input type="text" class="form-input" id="movie-trailer" placeholder="dQw4w9WgXcQ">
+                </div>
+                
+                <button class="btn" id="add-movie-btn">Добавить фильм</button>
+            </div>
+            
+            <div class="admin-stats">
+                <h2>Статистика</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Всего фильмов</h3>
+                        <p id="total-movies-count">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Всего пользователей</h3>
+                        <p id="total-users-count">2</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Просмотров за день</h3>
+                        <p id="daily-views-count">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Всего просмотров</h3>
+                        <p id="total-views-count">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="users-list">
+                <h2>Пользователи</h2>
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Имя пользователя</th>
+                            <th>Роль</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                        <tr>
+                            <td>admin</td>
+                            <td><span class="badge">Администратор</span></td>
+                            <td>01.01.2024</td>
+                            <td>
+                                <button class="btn-icon"><i class="fas fa-edit"></i></button>
+                                <button class="btn-icon"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>user</td>
+                            <td><span class="badge">Пользователь</span></td>
+                            <td>01.01.2024</td>
+                            <td>
+                                <button class="btn-icon"><i class="fas fa-edit"></i></button>
+                                <button class="btn-icon"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Видеоплеер -->
+    <div class="video-player-container" id="video-player-container">
+        <div class="video-player-header">
+            <h3 class="video-player-title" id="video-player-title">Название фильма</h3>
+            <button class="video-player-close" id="video-player-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="video-player-wrapper">
+            <video id="video-player" class="video-js" controls preload="auto" data-setup='{}'>
+                <p class="vjs-no-js">
+                    Для просмотра видео необходимо включить JavaScript
+                </p>
+            </video>
+        </div>
+    </div>
+    
+    <!-- PWA установка -->
+    <div class="pwa-install-prompt" id="pwa-install-prompt">
+        <div class="pwa-install-header">
+            <h4 class="pwa-install-title">Установить StreamCinema</h4>
+            <button class="pwa-install-close" id="pwa-install-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <p>Установите приложение для доступа в офлайн-режиме и быстрого запуска.</p>
+        <div class="pwa-install-actions">
+            <button class="btn" id="pwa-install-btn">Установить</button>
+            <button class="btn btn-secondary" id="pwa-dismiss-btn">Позже</button>
+        </div>
+    </div>
+    
+    <!-- CDN Библиотеки JavaScript -->
+    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@9.0.0/swiper-bundle.min.js"></script>
+    <script src="https://unpkg.com/idb@7/build/umd.js"></script>
+    
+    <script>
+        // Основной код приложения
+        (function() {
+            "use strict";
+            
+            // Глобальные переменные
+            let db;
+            let currentUser = { id: 2, username: "user", role: "user", email: "user@streamcinema.com" };
+            let currentTheme = "dark";
+            let movies = [];
+            let filteredMovies = [];
+            let videoPlayer = null;
+            
+            // Инициализация приложения
+            window.addEventListener('DOMContentLoaded', async () => {
+                console.log("Инициализация приложения...");
+                
+                // 1. Инициализация базы данных
+                await initDatabase();
+                
+                // 2. Загрузка демо-данных (если база пуста)
+                await loadDemoContent();
+                
+                // 3. Установка Service Worker для PWA
+                registerServiceWorker();
+                
+                // 4. Инициализация интерфейса
+                initUI();
+                
+                // 5. Автологин пользователя
+                autoLogin();
+                
+                // 6. Загрузка фильмов
+                await loadMovies();
+                
+                // 7. Рендер главной страницы
+                renderHomePage();
+                
+                console.log("Приложение успешно инициализировано!");
+            });
+            
+            // Инициализация базы данных
+            async function initDatabase() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open('StreamCinemaDB', 3);
+                    
+                    request.onerror = (event) => {
+                        console.error("Ошибка открытия базы данных:", event.target.error);
+                        // Если не удается открыть БД, все равно продолжаем работу
+                        resolve(null);
+                    };
+                    
+                    request.onsuccess = (event) => {
+                        db = event.target.result;
+                        console.log("База данных успешно открыта");
+                        resolve(db);
+                    };
+                    
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        
+                        // Таблица фильмов
+                        if (!db.objectStoreNames.contains('movies')) {
+                            const moviesStore = db.createObjectStore('movies', { keyPath: 'id', autoIncrement: true });
+                            moviesStore.createIndex('title', 'title', { unique: false });
+                            moviesStore.createIndex('year', 'year', { unique: false });
+                            moviesStore.createIndex('genres', 'genres', { unique: false, multiEntry: true });
+                            moviesStore.createIndex('rating', 'rating', { unique: false });
+                            console.log("Таблица 'movies' создана");
+                        }
+                        
+                        // Таблица пользователей
+                        if (!db.objectStoreNames.contains('users')) {
+                            const usersStore = db.createObjectStore('users', { keyPath: 'id', autoIncrement: true });
+                            usersStore.createIndex('username', 'username', { unique: true });
+                            console.log("Таблица 'users' создана");
+                        }
+                        
+                        // Таблица истории просмотров
+                        if (!db.objectStoreNames.contains('watch_history')) {
+                            const historyStore = db.createObjectStore('watch_history', { keyPath: 'id', autoIncrement: true });
+                            historyStore.createIndex('userId', 'userId', { unique: false });
+                            historyStore.createIndex('movieId', 'movieId', { unique: false });
+                            historyStore.createIndex('timestamp', 'timestamp', { unique: false });
+                            console.log("Таблица 'watch_history' создана");
+                        }
+                        
+                        // Таблица избранного
+                        if (!db.objectStoreNames.contains('favorites')) {
+                            const favoritesStore = db.createObjectStore('favorites', { keyPath: 'id', autoIncrement: true });
+                            favoritesStore.createIndex('userId', 'userId', { unique: false });
+                            favoritesStore.createIndex('movieId', 'movieId', { unique: false });
+                            console.log("Таблица 'favorites' создана");
+                        }
+                        
+                        // Таблица "продолжить просмотр"
+                        if (!db.objectStoreNames.contains('continue_watching')) {
+                            const continueStore = db.createObjectStore('continue_watching', { keyPath: 'id', autoIncrement: true });
+                            continueStore.createIndex('userId', 'userId', { unique: false });
+                            continueStore.createIndex('movieId', 'movieId', { unique: false });
+                            continueStore.createIndex('timestamp', 'timestamp', { unique: false });
+                            console.log("Таблица 'continue_watching' создана");
+                        }
+                    };
+                });
+            }
+            
+            // Загрузка демо-данных
+            async function loadDemoContent() {
+                // Проверяем, есть ли уже фильмы в базе
+                const moviesCount = await countRecords('movies');
+                
+                if (moviesCount === 0) {
+                    console.log("Загрузка демо-данных...");
+                    
+                    // Добавляем пользователей
+                    try {
+                        await addUser({ username: 'admin', password: 'admin', email: 'admin@streamcinema.com', role: 'admin' });
+                        await addUser({ username: 'user', password: 'user', email: 'user@streamcinema.com', role: 'user' });
+                    } catch (e) {
+                        console.log("Пользователи уже существуют или ошибка:", e);
+                    }
+                    
+                    // Добавляем фильмы
+                    const demoMovies = generateDemoMovies();
+                    for (const movie of demoMovies) {
+                        try {
+                            await addMovie(movie);
+                        } catch (e) {
+                            console.log("Ошибка добавления фильма:", e);
+                        }
+                    }
+                    
+                    console.log(`Загружено ${demoMovies.length} демо-фильмов`);
+                }
+            }
+            
+            // Регистрация Service Worker
+            function registerServiceWorker() {
+                if ('serviceWorker' in navigator) {
+                    // Создаем простой Service Worker inline
+                    const swScript = `
+                        self.addEventListener('install', (event) => {
+                            console.log('Service Worker установлен');
+                            self.skipWaiting();
+                        });
+                        
+                        self.addEventListener('activate', (event) => {
+                            console.log('Service Worker активирован');
+                        });
+                        
+                        self.addEventListener('fetch', (event) => {
+                            // Просто пропускаем все запросы
+                            event.respondWith(fetch(event.request));
+                        });
+                    `;
+                    
+                    const blob = new Blob([swScript], { type: 'application/javascript' });
+                    const swURL = URL.createObjectURL(blob);
+                    
+                    navigator.serviceWorker.register(swURL)
+                        .then(registration => {
+                            console.log('Service Worker зарегистрирован:', registration.scope);
+                        })
+                        .catch(error => {
+                            console.log('Ошибка регистрации Service Worker:', error);
+                        });
+                }
+            }
+            
+            // Инициализация интерфейса
+            function initUI() {
+                // Инициализация навигации
+                initNavigation();
+                
+                // Инициализация поиска
+                initSearch();
+                
+                // Инициализация фильтров
+                initFilters();
+                
+                // Инициализация обработчиков событий
+                initEventHandlers();
+                
+                // Установка темы
+                const savedTheme = localStorage.getItem('theme') || 'dark';
+                setTheme(savedTheme);
+                
+                // Инициализация видеоплеера
+                initVideoPlayer();
+            }
+            
+            // Инициализация навигации
+            function initNavigation() {
+                const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+                const navList = document.getElementById('nav-list');
+                const navOverlay = document.getElementById('nav-overlay');
+                
+                if (mobileMenuBtn && navList && navOverlay) {
+                    mobileMenuBtn.addEventListener('click', () => {
+                        navList.classList.toggle('active');
+                        navOverlay.classList.toggle('active');
+                    });
+                    
+                    navOverlay.addEventListener('click', () => {
+                        navList.classList.remove('active');
+                        navOverlay.classList.remove('active');
+                    });
+                }
+                
+                // Обработка кликов по навигационным ссылкам
+                document.querySelectorAll('.nav-link, [data-page]').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const pageId = link.getAttribute('data-page') || link.getAttribute('href')?.substring(1);
+                        
+                        if (pageId) {
+                            showPage(pageId);
+                            
+                            // Закрываем мобильное меню если открыто
+                            if (navList && navOverlay) {
+                                navList.classList.remove('active');
+                                navOverlay.classList.remove('active');
+                            }
+                        }
+                    });
+                });
+                
+                // Обработка прокрутки для хедера
+                window.addEventListener('scroll', () => {
+                    const header = document.querySelector('.header');
+                    if (header) {
+                        if (window.scrollY > 50) {
+                            header.classList.add('scrolled');
+                        } else {
+                            header.classList.remove('scrolled');
+                        }
+                    }
+                });
+                
+                // Обработка пользовательского меню
+                const userAvatar = document.getElementById('user-avatar');
+                const userDropdown = document.getElementById('user-dropdown');
+                
+                if (userAvatar && userDropdown) {
+                    userAvatar.addEventListener('click', () => {
+                        userDropdown.classList.toggle('active');
+                    });
+                    
+                    // Закрытие выпадающего меню при клике снаружи
+                    document.addEventListener('click', (e) => {
+                        if (!userAvatar.contains(e.target) && !userDropdown.contains(e.target)) {
+                            userDropdown.classList.remove('active');
+                        }
+                    });
+                    
+                    // Обработка элементов выпадающего меню
+                    const profileLink = document.getElementById('profile-link');
+                    const themeToggle = document.getElementById('theme-toggle');
+                    const logoutBtn = document.getElementById('logout-btn');
+                    
+                    if (profileLink) {
+                        profileLink.addEventListener('click', () => {
+                            showPage('profile');
+                            userDropdown.classList.remove('active');
+                        });
+                    }
+                    
+                    if (themeToggle) {
+                        themeToggle.addEventListener('click', () => {
+                            toggleTheme();
+                            userDropdown.classList.remove('active');
+                        });
+                    }
+                    
+                    if (logoutBtn) {
+                        logoutBtn.addEventListener('click', () => {
+                            logout();
+                            userDropdown.classList.remove('active');
+                        });
+                    }
+                }
+            }
+            
+            // Инициализация поиска
+            function initSearch() {
+                const searchInput = document.getElementById('search-input');
+                const searchResults = document.getElementById('search-results');
+                
+                if (searchInput && searchResults) {
+                    searchInput.addEventListener('input', async () => {
+                        const query = searchInput.value.trim();
+                        
+                        if (query.length < 2) {
+                            searchResults.classList.remove('active');
+                            return;
+                        }
+                        
+                        const results = await searchMovies(query);
+                        renderSearchResults(results);
+                        searchResults.classList.add('active');
+                    });
+                    
+                    // Закрытие результатов поиска при клике снаружи
+                    document.addEventListener('click', (e) => {
+                        if (searchInput && searchResults && !searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                            searchResults.classList.remove('active');
+                        }
+                    });
+                    
+                    // Обработка выбора результата поиска
+                    searchResults.addEventListener('click', (e) => {
+                        const resultItem = e.target.closest('.search-result-item');
+                        if (resultItem) {
+                            const movieId = parseInt(resultItem.dataset.id);
+                            openMovieDetails(movieId);
+                            searchResults.classList.remove('active');
+                            searchInput.value = '';
+                        }
+                    });
+                }
+            }
+            
+            // Инициализация фильтров
+            function initFilters() {
+                const genreFilter = document.getElementById('genre-filter');
+                const yearFilter = document.getElementById('year-filter');
+                const sortFilter = document.getElementById('sort-filter');
+                
+                if (genreFilter && yearFilter && sortFilter) {
+                    const applyFilters = async () => {
+                        const genre = genreFilter.value;
+                        const year = yearFilter.value;
+                        const sortBy = sortFilter.value;
+                        
+                        await filterMovies(genre, year, sortBy);
+                    };
+                    
+                    genreFilter.addEventListener('change', applyFilters);
+                    yearFilter.addEventListener('change', applyFilters);
+                    sortFilter.addEventListener('change', applyFilters);
+                }
+            }
+            
+            // Инициализация обработчиков событий
+            function initEventHandlers() {
+                // Кнопка воспроизведения в герое
+                const heroPlayBtn = document.getElementById('hero-play-btn');
+                if (heroPlayBtn) {
+                    heroPlayBtn.addEventListener('click', () => {
+                        // Играем первый фильм из демо-данных
+                        playMovie(1);
+                    });
+                }
+                
+                // Кнопка закрытия видеоплеера
+                const videoPlayerClose = document.getElementById('video-player-close');
+                if (videoPlayerClose) {
+                    videoPlayerClose.addEventListener('click', closeVideoPlayer);
+                }
+                
+                // Кнопка добавления фильма в админке
+                const addMovieBtn = document.getElementById('add-movie-btn');
+                if (addMovieBtn) {
+                    addMovieBtn.addEventListener('click', addMovieFromForm);
+                }
+                
+                // Сохранение настроек профиля
+                const saveSettings = document.getElementById('save-settings');
+                if (saveSettings) {
+                    saveSettings.addEventListener('click', saveSettingsHandler);
+                }
+                
+                // Обработка вкладок профиля
+                document.querySelectorAll('.profile-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const tabId = tab.dataset.tab;
+                        
+                        // Убираем активный класс у всех вкладок
+                        document.querySelectorAll('.profile-tab').forEach(t => {
+                            t.classList.remove('active');
+                        });
+                        
+                        // Добавляем активный класс текущей вкладке
+                        tab.classList.add('active');
+                        
+                        // Показываем соответствующий контент
+                        document.querySelectorAll('.profile-tab-content').forEach(content => {
+                            content.classList.remove('active');
+                        });
+                        
+                        const tabContent = document.getElementById(`${tabId}-tab`);
+                        if (tabContent) {
+                            tabContent.classList.add('active');
+                        }
+                    });
+                });
+                
+                // PWA установка
+                const pwaInstallClose = document.getElementById('pwa-install-close');
+                const pwaDismissBtn = document.getElementById('pwa-dismiss-btn');
+                const pwaInstallBtn = document.getElementById('pwa-install-btn');
+                
+                if (pwaInstallClose) pwaInstallClose.addEventListener('click', hidePWAInstallPrompt);
+                if (pwaDismissBtn) pwaDismissBtn.addEventListener('click', hidePWAInstallPrompt);
+                if (pwaInstallBtn) pwaInstallBtn.addEventListener('click', installPWA);
+                
+                // Автозакрытие PWA prompt через 30 секунд
+                setTimeout(hidePWAInstallPrompt, 30000);
+                
+                // Обработка горячих клавиш для видеоплеера
+                document.addEventListener('keydown', handleHotkeys);
+            }
+            
+            // Обработка горячих клавиш
+            function handleHotkeys(e) {
+                const playerContainer = document.getElementById('video-player-container');
+                if (!playerContainer || !playerContainer.classList.contains('active') || !videoPlayer) return;
+                
+                switch(e.key) {
+                    case ' ':
+                        e.preventDefault();
+                        if (videoPlayer.paused()) {
+                            videoPlayer.play();
+                        } else {
+                            videoPlayer.pause();
+                        }
+                        break;
+                    case 'f':
+                    case 'F':
+                        e.preventDefault();
+                        if (videoPlayer.isFullscreen()) {
+                            videoPlayer.exitFullscreen();
+                        } else {
+                            videoPlayer.requestFullscreen();
+                        }
+                        break;
+                    case 'm':
+                    case 'M':
+                        e.preventDefault();
+                        videoPlayer.muted(!videoPlayer.muted());
+                        break;
+                    case 'Escape':
+                        e.preventDefault();
+                        closeVideoPlayer();
+                        break;
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        videoPlayer.currentTime(Math.max(0, videoPlayer.currentTime() - 10));
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        videoPlayer.currentTime(Math.min(videoPlayer.duration(), videoPlayer.currentTime() + 10));
+                        break;
+                }
+            }
+            
+            // Автологин
+            function autoLogin() {
+                const savedUser = localStorage.getItem('currentUser');
+                
+                if (savedUser) {
+                    try {
+                        currentUser = JSON.parse(savedUser);
+                    } catch (e) {
+                        currentUser = { id: 2, username: "user", role: "user", email: "user@streamcinema.com" };
+                        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    }
+                } else {
+                    // Автоматически логинимся как user
+                    currentUser = { id: 2, username: "user", role: "user", email: "user@streamcinema.com" };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                }
+                
+                updateUserUI();
+            }
+            
+            // Инициализация видеоплеера
+            function initVideoPlayer() {
+                // Инициализация произойдет при открытии видеоплеера
+                const videoElement = document.getElementById('video-player');
+                if (videoElement) {
+                    // Удаляем существующий плеер, если есть
+                    if (videoPlayer) {
+                        videoPlayer.dispose();
+                    }
+                    
+                    // Инициализируем новый
+                    videoPlayer = videojs('video-player', {
+                        controls: true,
+                        autoplay: false,
+                        preload: 'auto',
+                        fluid: true,
+                        playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
+                        controlBar: {
+                            volumePanel: { inline: false },
+                            children: [
+                                'playToggle',
+                                'volumePanel',
+                                'currentTimeDisplay',
+                                'timeDivider',
+                                'durationDisplay',
+                                'progressControl',
+                                'remainingTimeDisplay',
+                                'playbackRateMenuButton',
+                                'fullscreenToggle'
+                            ]
+                        }
+                    });
+                    
+                    // Скрываем видеоплеер по умолчанию
+                    const playerContainer = document.getElementById('video-player-container');
+                    if (playerContainer) {
+                        playerContainer.style.display = 'none';
+                    }
+                    
+                    console.log("Видеоплеер инициализирован");
+                }
+            }
+            
+            // Загрузка фильмов из базы данных
+            async function loadMovies() {
+                movies = await getAllMovies();
+                
+                // Если в базе нет фильмов, используем демо-данные
+                if (movies.length === 0) {
+                    console.log("Нет фильмов в базе, загружаем демо-данные");
+                    const demoMovies = generateDemoMovies();
+                    movies = demoMovies;
+                    
+                    // Сохраняем демо-фильмы в базу данных
+                    for (const movie of demoMovies) {
+                        try {
+                            await addMovie(movie);
+                        } catch (e) {
+                            console.log("Ошибка сохранения фильма в БД:", e);
+                        }
+                    }
+                }
+                
+                filteredMovies = [...movies];
+                console.log(`Загружено ${movies.length} фильмов`);
+            }
+            
+            // Рендер главной страницы
+            async function renderHomePage() {
+                await renderPopularCarousel();
+                await renderRecommendedMovies();
+                await renderNewMovies();
+                await renderTopMovies();
+                await renderContinueWatching();
+            }
+            
+            // Показ страницы
+            function showPage(pageId) {
+                // Скрываем все страницы
+                document.querySelectorAll('.page').forEach(page => {
+                    page.classList.remove('active');
+                });
+                
+                // Показываем выбранную страницу
+                const pageElement = document.getElementById(pageId);
+                if (pageElement) {
+                    pageElement.classList.add('active');
+                    
+                    // Обновляем контент страницы при необходимости
+                    if (pageId === 'movies') {
+                        renderAllMovies();
+                    } else if (pageId === 'series') {
+                        renderSeries();
+                    } else if (pageId === 'profile') {
+                        renderProfile();
+                    } else if (pageId === 'admin') {
+                        renderAdminPanel();
+                    }
+                    
+                    // Прокручиваем к началу страницы
+                    window.scrollTo(0, 0);
+                }
+            }
+            
+            // ========================
+            // ФУНКЦИИ ДЛЯ РАБОТЫ С БД
+            // ========================
+            
+            // Получение всех фильмов
+            async function getAllMovies() {
+                if (!db) return generateDemoMovies();
+                
+                return new Promise((resolve, reject) => {
+                    try {
+                        const transaction = db.transaction(['movies'], 'readonly');
+                        const store = transaction.objectStore('movies');
+                        const request = store.getAll();
+                        
+                        request.onsuccess = () => resolve(request.result || []);
+                        request.onerror = () => {
+                            console.error("Ошибка получения фильмов:", request.error);
+                            resolve(generateDemoMovies());
+                        };
+                    } catch (e) {
+                        console.error("Ошибка транзакции:", e);
+                        resolve(generateDemoMovies());
+                    }
+                });
+            }
+            
+            // Получение фильма по ID
+            async function getMovieById(id) {
+                if (!db) {
+                    // Если БД не доступна, ищем в демо-данных
+                    const demoMovies = generateDemoMovies();
+                    return demoMovies.find(movie => movie.id === id) || demoMovies[0];
+                }
+                
+                return new Promise((resolve, reject) => {
+                    try {
+                        const transaction = db.transaction(['movies'], 'readonly');
+                        const store = transaction.objectStore('movies');
+                        const request = store.get(id);
+                        
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => {
+                            console.error("Ошибка получения фильма:", request.error);
+                            const demoMovies = generateDemoMovies();
+                            resolve(demoMovies.find(movie => movie.id === id) || demoMovies[0]);
+                        };
+                    } catch (e) {
+                        console.error("Ошибка транзакции:", e);
+                        const demoMovies = generateDemoMovies();
+                        resolve(demoMovies.find(movie => movie.id === id) || demoMovies[0]);
+                    }
+                });
+            }
+            
+            // Добавление фильма
+            async function addMovie(movie) {
+                if (!db) return Promise.resolve(1);
+                
+                return new Promise((resolve, reject) => {
+                    try {
+                        const transaction = db.transaction(['movies'], 'readwrite');
+                        const store = transaction.objectStore('movies');
+                        const request = store.add(movie);
+                        
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => reject(request.error);
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            }
+            
+            // Подсчет записей
+            async function countRecords(storeName) {
+                if (!db) return 0;
+                
+                return new Promise((resolve, reject) => {
+                    try {
+                        const transaction = db.transaction([storeName], 'readonly');
+                        const store = transaction.objectStore(storeName);
+                        const request = store.count();
+                        
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => resolve(0);
+                    } catch (e) {
+                        resolve(0);
+                    }
+                });
+            }
+            
+            // Добавление пользователя
+            async function addUser(user) {
+                if (!db) return Promise.resolve(1);
+                
+                return new Promise((resolve, reject) => {
+                    try {
+                        const transaction = db.transaction(['users'], 'readwrite');
+                        const store = transaction.objectStore('users');
+                        const request = store.add(user);
+                        
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => reject(request.error);
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            }
+            
+            // Поиск фильмов
+            async function searchMovies(query) {
+                const allMovies = await getAllMovies();
+                const lowerQuery = query.toLowerCase();
+                
+                return allMovies.filter(movie => 
+                    movie.title.toLowerCase().includes(lowerQuery) || 
+                    (movie.originalTitle && movie.originalTitle.toLowerCase().includes(lowerQuery)) ||
+                    (movie.description && movie.description.toLowerCase().includes(lowerQuery)) ||
+                    (movie.genres && movie.genres.some(genre => genre.toLowerCase().includes(lowerQuery)))
+                ).slice(0, 10); // Ограничиваем 10 результатами
+            }
+            
+            // Фильтрация и сортировка фильмов
+            async function filterMovies(genre, year, sortBy) {
+                filteredMovies = [...movies];
+                
+                // Фильтрация по жанру
+                if (genre) {
+                    filteredMovies = filteredMovies.filter(movie => 
+                        movie.genres && movie.genres.some(g => g.toLowerCase().includes(genre.toLowerCase()))
+                    );
+                }
+                
+                // Фильтрация по году
+                if (year) {
+                    filteredMovies = filteredMovies.filter(movie => movie.year == year);
+                }
+                
+                // Сортировка
+                if (sortBy === 'rating') {
+                    filteredMovies.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+                } else if (sortBy === 'year') {
+                    filteredMovies.sort((a, b) => (b.year || 0) - (a.year || 0));
+                } else if (sortBy === 'title') {
+                    filteredMovies.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+                }
+                
+                // Рендерим отфильтрованные фильмы
+                renderMovieList('all-movies', filteredMovies);
+            }
+            
+            // ========================
+            // ФУНКЦИИ РЕНДЕРИНГА
+            // ========================
+            
+            // Рендер карусели популярных фильмов
+            async function renderPopularCarousel() {
+                const swiperWrapper = document.querySelector('#popular-swiper .swiper-wrapper');
+                
+                if (!swiperWrapper) return;
+                
+                // Берем первые 10 фильмов
+                const popularMovies = movies.slice(0, 10);
+                
+                // Очищаем карусель
+                swiperWrapper.innerHTML = '';
+                
+                // Добавляем слайды
+                popularMovies.forEach((movie, index) => {
+                    const slide = document.createElement('div');
+                    slide.className = 'swiper-slide';
+                    slide.innerHTML = `
+                        <div style="width:100%;height:100%;background:linear-gradient(90deg, #${index}0c29, #${index}2b63, #${index}243e);display:flex;align-items:center;justify-content:center;">
+                            <div style="text-align:center;padding:20px;">
+                                <h3 style="font-size:1.5rem;margin-bottom:10px;">${movie.title}</h3>
+                                <p>${movie.year} • ${movie.genres?.slice(0, 2).join(', ') || 'Фильм'}</p>
+                            </div>
+                        </div>
+                    `;
+                    
+                    slide.addEventListener('click', () => openMovieDetails(movie.id || index + 1));
+                    swiperWrapper.appendChild(slide);
+                });
+                
+                // Инициализируем Swiper
+                if (window.Swiper) {
+                    try {
+                        new Swiper('#popular-swiper', {
+                            slidesPerView: 1,
+                            spaceBetween: 10,
+                            navigation: {
+                                nextEl: '.swiper-button-next',
+                                prevEl: '.swiper-button-prev',
+                            },
+                            breakpoints: {
+                                640: { slidesPerView: 2 },
+                                768: { slidesPerView: 3 },
+                                1024: { slidesPerView: 4 },
+                                1280: { slidesPerView: 5 }
+                            }
+                        });
+                    } catch (e) {
+                        console.log("Ошибка инициализации Swiper:", e);
+                    }
+                }
+            }
+            
+            // Рендер рекомендованных фильмов
+            async function renderRecommendedMovies() {
+                // Берем случайные фильмы для рекомендаций
+                const shuffled = [...movies].sort(() => 0.5 - Math.random());
+                const recommended = shuffled.slice(0, 8);
+                
+                renderMovieList('recommended-movies', recommended);
+            }
+            
+            // Рендер новых фильмов
+            async function renderNewMovies() {
+                // Фильмы отсортированные по году (новые первыми)
+                const newMovies = [...movies].sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 10);
+                
+                renderMovieList('new-movies', newMovies);
+            }
+            
+            // Рендер топ фильмов
+            async function renderTopMovies() {
+                // Фильмы отсортированные по рейтингу
+                const topMovies = [...movies].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 10);
+                
+                // Добавляем бейджи для топ-3
+                const moviesWithBadges = topMovies.map((movie, index) => {
+                    return { ...movie, topBadge: index < 3 ? `Топ ${index + 1}` : null };
+                });
+                
+                renderMovieList('top-movies', moviesWithBadges, true);
+            }
+            
+            // Рендер списка "Продолжить просмотр"
+            async function renderContinueWatching() {
+                // В демо-версии показываем пустое состояние
+                // В реальном приложении здесь была бы загрузка из базы данных
+            }
+            
+            // Рендер всех фильмов
+            async function renderAllMovies() {
+                renderMovieList('all-movies', filteredMovies);
+            }
+            
+            // Рендер сериалов
+            async function renderSeries() {
+                // Фильтруем сериалы (в демо данных помечаем некоторые как сериалы)
+                const series = movies.filter(movie => movie.isSeries).slice(0, 20);
+                
+                if (series.length === 0) {
+                    // Если нет сериалов, показываем обычные фильмы
+                    renderMovieList('series-grid', movies.slice(0, 20));
+                } else {
+                    renderMovieList('series-grid', series);
+                }
+            }
+            
+            // Рендер списка фильмов
+            function renderMovieList(containerId, movieList, showTopBadge = false) {
+                const container = document.getElementById(containerId);
+                
+                if (!container) return;
+                
+                if (!movieList || movieList.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-film"></i><p>Фильмы не найдены</p></div>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                movieList.forEach((movie, index) => {
+                    const movieCard = createMovieCard(movie, showTopBadge, index);
+                    container.appendChild(movieCard);
+                });
+            }
+            
+            // Создание карточки фильма
+            function createMovieCard(movie, showTopBadge = false, index = 0) {
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.dataset.id = movie.id || index + 1;
+                
+                let topBadgeHtml = '';
+                if (showTopBadge && movie.topBadge) {
+                    topBadgeHtml = `<div class="badge top-badge">${movie.topBadge}</div>`;
+                }
+                
+                // Используем градиенты вместо изображений для избежания ошибок сети
+                const gradientColors = [
+                    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                    'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                    'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+                    'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)',
+                    'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)'
+                ];
+                
+                const gradient = gradientColors[index % gradientColors.length];
+                
+                card.innerHTML = `
+                    ${topBadgeHtml}
+                    <div class="movie-poster" style="background:${gradient};display:flex;align-items:center;justify-content:center;color:white;font-size:1.2rem;font-weight:bold;">
+                        ${movie.title.substring(0, 20)}${movie.title.length > 20 ? '...' : ''}
+                    </div>
+                    <div class="movie-info">
+                        <h3 class="movie-title">${movie.title}</h3>
+                        <div class="movie-meta">
+                            <span class="movie-year">${movie.year || '2023'}</span>
+                            <span class="movie-rating"><i class="fas fa-star"></i> ${movie.rating?.toFixed(1) || '7.5'}</span>
+                        </div>
+                    </div>
+                    <div class="movie-overlay">
+                        <h3 class="movie-overlay-title">${movie.title}</h3>
+                        <p>${movie.year || '2023'} • ${movie.duration || '2ч 00м'} • ${(movie.genres?.slice(0, 2).join(', ') || 'Фильм')}</p>
+                        <div class="movie-overlay-actions">
+                            <button class="btn-icon play-btn" title="Смотреть">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <button class="btn-icon favorite-btn" title="Добавить в избранное">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="btn-icon info-btn" title="Подробнее">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                // Обработчики событий для карточки
+                card.addEventListener('click', (e) => {
+                    if (!e.target.closest('.movie-overlay-actions')) {
+                        openMovieDetails(movie.id || index + 1);
+                    }
+                });
+                
+                // Кнопка воспроизведения
+                const playBtn = card.querySelector('.play-btn');
+                if (playBtn) {
+                    playBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        playMovie(movie.id || index + 1);
+                    });
+                }
+                
+                // Кнопка избранного
+                const favoriteBtn = card.querySelector('.favorite-btn');
+                if (favoriteBtn) {
+                    favoriteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleFavorite(movie.id || index + 1, favoriteBtn);
+                    });
+                }
+                
+                // Кнопка информации
+                const infoBtn = card.querySelector('.info-btn');
+                if (infoBtn) {
+                    infoBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openMovieDetails(movie.id || index + 1);
+                    });
+                }
+                
+                return card;
+            }
+            
+            // Рендер результатов поиска
+            function renderSearchResults(results) {
+                const container = document.getElementById('search-results');
+                
+                if (!container) return;
+                
+                if (!results || results.length === 0) {
+                    container.innerHTML = '<div class="search-result-item">Ничего не найдено</div>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                results.forEach((movie, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'search-result-item';
+                    item.dataset.id = movie.id || index + 1;
+                    
+                    item.innerHTML = `
+                        <div style="width:40px;height:60px;background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);border-radius:2px;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;">
+                            ${movie.title.substring(0, 2)}
+                        </div>
+                        <div class="search-result-info">
+                            <h4>${movie.title}</h4>
+                            <p>${movie.year || '2023'} • ${movie.genres?.slice(0, 2).join(', ') || 'Фильм'}</p>
+                        </div>
+                    `;
+                    
+                    container.appendChild(item);
+                });
+            }
+            
+            // Рендер профиля
+            async function renderProfile() {
+                // Обновляем информацию о пользователе
+                const usernameEl = document.getElementById('profile-username');
+                const emailEl = document.getElementById('profile-email');
+                const planEl = document.getElementById('profile-plan');
+                
+                if (usernameEl) usernameEl.textContent = currentUser.username;
+                if (emailEl) emailEl.textContent = currentUser.email || `${currentUser.username}@streamcinema.com`;
+                if (planEl) planEl.textContent = currentUser.role === 'admin' ? 'Администратор' : 'Премиум подписка';
+                
+                // Загружаем историю просмотров
+                await loadAndRenderHistory();
+                
+                // Загружаем избранное
+                await loadAndRenderFavorites();
+                
+                // Загружаем список "посмотреть позже"
+                await loadAndRenderWatchlist();
+            }
+            
+            // Рендер админ-панели
+            async function renderAdminPanel() {
+                // Обновляем статистику
+                const moviesCount = await countRecords('movies');
+                const usersCount = await countRecords('users');
+                
+                const totalMoviesEl = document.getElementById('total-movies-count');
+                const totalUsersEl = document.getElementById('total-users-count');
+                
+                if (totalMoviesEl) totalMoviesEl.textContent = moviesCount || movies.length;
+                if (totalUsersEl) totalUsersEl.textContent = usersCount || 2;
+            }
+            
+            // ========================
+            // ФУНКЦИИ ДЛЯ РАБОТЫ С ФИЛЬМАМИ
+            // ========================
+            
+            // Открытие деталей фильма
+            async function openMovieDetails(movieId) {
+                const movie = await getMovieById(movieId);
+                
+                if (movie) {
+                    // Обновляем герой-секцию с информацией о фильме
+                    const heroTitle = document.querySelector('.hero-title');
+                    const heroDescription = document.querySelector('.hero-description');
+                    const metaContainer = document.querySelector('.hero-meta');
+                    
+                    if (heroTitle) heroTitle.textContent = movie.title;
+                    if (heroDescription) heroDescription.textContent = movie.description || 'Описание фильма';
+                    
+                    if (metaContainer) {
+                        metaContainer.innerHTML = `
+                            <div class="hero-rating"><i class="fas fa-star"></i> ${movie.rating?.toFixed(1) || '7.5'}</div>
+                            <div class="hero-year">${movie.year || '2023'}</div>
+                            <div class="hero-duration">${movie.duration || '2ч 00м'}</div>
+                            <div class="hero-age-rating">${movie.ageRating || '16+'}</div>
+                        `;
+                    }
+                    
+                    // Обновляем обработчики кнопок
+                    const heroPlayBtn = document.getElementById('hero-play-btn');
+                    if (heroPlayBtn) {
+                        heroPlayBtn.onclick = () => playMovie(movieId);
+                    }
+                    
+                    // Показываем главную страницу
+                    showPage('home');
+                    
+                    // Прокручиваем к герой-секции
+                    const heroSection = document.querySelector('.hero-section');
+                    if (heroSection) {
+                        heroSection.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            }
+            
+            // Воспроизведение фильма
+            async function playMovie(movieId) {
+                const movie = await getMovieById(movieId);
+                
+                if (!movie) return;
+                
+                // Обновляем заголовок в плеере
+                const playerTitle = document.getElementById('video-player-title');
+                if (playerTitle) {
+                    playerTitle.textContent = movie.title;
+                }
+                
+                // Показываем видеоплеер
+                const playerContainer = document.getElementById('video-player-container');
+                if (playerContainer) {
+                    playerContainer.classList.add('active');
+                    playerContainer.style.display = 'flex';
+                }
+                
+                // Добавляем фильм в историю просмотров
+                await addToHistory(movieId);
+                
+                // Инициализируем видеоплеер для фильма
+                initVideoPlayerForMovie(movie);
+            }
+            
+            // Инициализация видеоплеера для фильма
+            function initVideoPlayerForMovie(movie) {
+                if (!videoPlayer) {
+                    initVideoPlayer();
+                }
+                
+                // Останавливаем текущее воспроизведение
+                if (videoPlayer) {
+                    videoPlayer.pause();
+                    
+                    // Используем реальные видео-файлы, которые работают в браузере
+                    const videoSources = getVideoSourcesForMovie(movie);
+                    
+                    // Устанавливаем источник видео
+                    videoPlayer.src(videoSources);
+                    
+                    // Автовоспроизведение
+                    videoPlayer.play().catch(e => {
+                        console.log("Автовоспроизведение заблокировано:", e);
+                    });
+                    
+                    // Добавляем обработчики для сохранения прогресса
+                    videoPlayer.on('pause', () => {
+                        saveWatchProgress(movie.id || 1, videoPlayer.currentTime(), videoPlayer.duration());
+                    });
+                    
+                    videoPlayer.on('ended', () => {
+                        saveWatchProgress(movie.id || 1, 0, videoPlayer.duration());
+                    });
+                }
+            }
+            
+            // Получение источников видео для фильма
+            function getVideoSourcesForMovie(movie) {
+                // Используем реальные публично доступные видео-файлы
+                const demoVideos = [
+                    {
+                        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+                        type: 'video/mp4',
+                        label: '1080p',
+                        res: 1080
+                    },
+                    {
+                        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+                        type: 'video/mp4',
+                        label: '720p',
+                        res: 720
+                    },
+                    {
+                        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                        type: 'video/mp4',
+                        label: '480p',
+                        res: 480
+                    },
+                    {
+                        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+                        type: 'video/mp4',
+                        label: '360p',
+                        res: 360
+                    }
+                ];
+                
+                // Выбираем случайное видео для разнообразия
+                const randomVideo = demoVideos[Math.floor(Math.random() * demoVideos.length)];
+                
+                return {
+                    src: randomVideo.src,
+                    type: randomVideo.type
+                };
+            }
+            
+            // Закрытие видеоплеера
+            function closeVideoPlayer() {
+                const playerContainer = document.getElementById('video-player-container');
+                if (playerContainer) {
+                    playerContainer.classList.remove('active');
+                    playerContainer.style.display = 'none';
+                }
+                
+                // Останавливаем воспроизведение
+                if (videoPlayer) {
+                    videoPlayer.pause();
+                }
+            }
+            
+            // Добавление фильма в историю просмотров
+            async function addToHistory(movieId) {
+                // В демо-версии просто логируем
+                console.log(`Добавлен в историю: фильм ID ${movieId} для пользователя ${currentUser.username}`);
+                return Promise.resolve();
+            }
+            
+            // Сохранение прогресса просмотра
+            async function saveWatchProgress(movieId, currentTime, duration) {
+                // В демо-версии просто логируем
+                console.log(`Сохранен прогресс для фильма ${movieId}: ${currentTime.toFixed(0)}/${duration.toFixed(0)} сек`);
+                return Promise.resolve();
+            }
+            
+            // Переключение избранного
+            async function toggleFavorite(movieId, button) {
+                const isFavorite = button.classList.contains('active');
+                
+                if (isFavorite) {
+                    // Удаляем из избранного
+                    await removeFromFavorites(movieId);
+                    button.classList.remove('active');
+                    button.innerHTML = '<i class="fas fa-heart"></i>';
+                } else {
+                    // Добавляем в избранное
+                    await addToFavorites(movieId);
+                    button.classList.add('active');
+                    button.innerHTML = '<i class="fas fa-heart" style="color: var(--primary)"></i>';
+                }
+            }
+            
+            // Добавление в избранное
+            async function addToFavorites(movieId) {
+                // В демо-версии просто логируем
+                console.log(`Добавлен в избранное: фильм ID ${movieId}`);
+                return Promise.resolve();
+            }
+            
+            // Удаление из избранного
+            async function removeFromFavorites(movieId) {
+                // В демо-версии просто логируем
+                console.log(`Удален из избранного: фильм ID ${movieId}`);
+                return Promise.resolve();
+            }
+            
+            // Загрузка и отображение истории просмотров
+            async function loadAndRenderHistory() {
+                // В демо-версии показываем несколько случайных фильмов
+                const shuffled = [...movies].sort(() => 0.5 - Math.random());
+                const history = shuffled.slice(0, 8);
+                
+                renderMovieList('history-movies', history);
+            }
+            
+            // Загрузка и отображение избранного
+            async function loadAndRenderFavorites() {
+                // В демо-версии показываем несколько случайных фильмов
+                const shuffled = [...movies].sort(() => 0.5 - Math.random());
+                const favorites = shuffled.slice(0, 6);
+                
+                renderMovieList('favorite-movies', favorites);
+            }
+            
+            // Загрузка и отображение списка "посмотреть позже"
+            async function loadAndRenderWatchlist() {
+                // В демо-версии показываем несколько случайных фильмов
+                const shuffled = [...movies].sort(() => 0.5 - Math.random());
+                const watchlist = shuffled.slice(0, 6);
+                
+                renderMovieList('watchlist-movies', watchlist);
+            }
+            
+            // ========================
+            // ФУНКЦИИ ДЛЯ ПОЛЬЗОВАТЕЛЯ
+            // ========================
+            
+            // Обновление UI пользователя
+            function updateUserUI() {
+                const userAvatar = document.getElementById('user-avatar');
+                if (userAvatar) {
+                    userAvatar.innerHTML = `<i class="fas fa-user"></i>`;
+                }
+                
+                // Обновляем тему переключателя
+                const themeToggle = document.getElementById('theme-toggle');
+                if (themeToggle) {
+                    const themeIcon = themeToggle.querySelector('i');
+                    const themeText = currentTheme === 'dark' ? 'Светлая тема' : 'Темная тема';
+                    
+                    if (themeIcon) {
+                        themeIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+                    }
+                    themeToggle.innerHTML = `<i class="${currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun'}"></i> ${themeText}`;
+                }
+            }
+            
+            // Переключение темы
+            function toggleTheme() {
+                currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                setTheme(currentTheme);
+                localStorage.setItem('theme', currentTheme);
+                updateUserUI();
+            }
+            
+            // Установка темы
+            function setTheme(theme) {
+                currentTheme = theme;
+                document.body.classList.toggle('light-theme', theme === 'light');
+                
+                // Обновляем настройки в профиле
+                const settingsTheme = document.getElementById('settings-theme');
+                if (settingsTheme) {
+                    settingsTheme.value = theme;
+                }
+            }
+            
+            // Выход из системы
+            function logout() {
+                localStorage.removeItem('currentUser');
+                window.location.reload();
+            }
+            
+            // Сохранение настроек
+            async function saveSettingsHandler() {
+                const username = document.getElementById('settings-username');
+                const email = document.getElementById('settings-email');
+                const password = document.getElementById('settings-password');
+                const theme = document.getElementById('settings-theme');
+                
+                if (!username || !email || !theme) return;
+                
+                // Обновляем текущего пользователя
+                currentUser.username = username.value;
+                currentUser.email = email.value;
+                
+                if (password && password.value) {
+                    // В реальном приложении здесь было бы хеширование пароля
+                    console.log('Пароль обновлен');
+                }
+                
+                // Сохраняем в localStorage
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                // Устанавливаем тему
+                setTheme(theme.value);
+                localStorage.setItem('theme', theme.value);
+                
+                // Обновляем UI
+                updateUserUI();
+                
+                // Показываем уведомление
+                alert('Настройки сохранены');
+            }
+            
+            // ========================
+            // ФУНКЦИИ ДЛЯ АДМИНКИ
+            // ========================
+            
+            // Добавление фильма из формы
+            async function addMovieFromForm() {
+                const title = document.getElementById('movie-title');
+                const year = document.getElementById('movie-year');
+                const description = document.getElementById('movie-description');
+                const rating = document.getElementById('movie-rating');
+                const duration = document.getElementById('movie-duration');
+                const genres = document.getElementById('movie-genres');
+                const poster = document.getElementById('movie-poster');
+                const trailer = document.getElementById('movie-trailer');
+                
+                if (!title || !year || !description) return;
+                
+                // Проверяем обязательные поля
+                if (!title.value || !year.value || !description.value) {
+                    alert('Заполните обязательные поля: название, год и описание');
+                    return;
+                }
+                
+                // Создаем объект фильма
+                const newMovie = {
+                    title: title.value,
+                    originalTitle: title.value,
+                    year: parseInt(year.value) || 2024,
+                    rating: parseFloat(rating.value) || 7.0,
+                    duration: duration.value || "2ч 00м",
+                    description: description.value,
+                    genres: genres.value ? genres.value.split(',').map(g => g.trim()) : ['драма'],
+                    director: "Режиссер",
+                    cast: ["Актер 1", "Актер 2"],
+                    poster: poster.value || "",
+                    backdrop: poster.value || "",
+                    trailer: trailer.value || "dQw4w9WgXcQ",
+                    videoSources: {},
+                    subtitles: [],
+                    ageRating: "16+",
+                    country: "Россия",
+                    isSeries: false,
+                    seasons: null
+                };
+                
+                try {
+                    // Добавляем фильм в базу данных
+                    const newId = await addMovie(newMovie);
+                    
+                    // Обновляем список фильмов
+                    await loadMovies();
+                    
+                    // Обновляем UI
+                    renderHomePage();
+                    
+                    // Очищаем форму
+                    title.value = '';
+                    year.value = '';
+                    description.value = '';
+                    if (rating) rating.value = '';
+                    if (duration) duration.value = '';
+                    if (genres) genres.value = '';
+                    if (poster) poster.value = '';
+                    if (trailer) trailer.value = '';
+                    
+                    alert(`Фильм "${newMovie.title}" успешно добавлен! ID: ${newId}`);
+                } catch (error) {
+                    console.error('Ошибка при добавлении фильма:', error);
+                    alert('Ошибка при добавлении фильма');
+                }
+            }
+            
+            // ========================
+            // PWA ФУНКЦИИ
+            // ========================
+            
+            // Показ PWA prompt
+            function showPWAInstallPrompt() {
+                const prompt = document.getElementById('pwa-install-prompt');
+                if (prompt) {
+                    prompt.classList.add('active');
+                }
+            }
+            
+            // Скрытие PWA prompt
+            function hidePWAInstallPrompt() {
+                const prompt = document.getElementById('pwa-install-prompt');
+                if (prompt) {
+                    prompt.classList.remove('active');
+                }
+            }
+            
+            // Установка PWA
+            function installPWA() {
+                // В реальном приложении здесь была бы установка PWA
+                alert('В реальном приложении здесь была бы установка PWA');
+                hidePWAInstallPrompt();
+            }
+            
+            // ========================
+            // ГЕНЕРАЦИЯ ДЕМО-ДАННЫХ
+            // ========================
+            
+            // Генерация демо-фильмов с реальными данными
+            function generateDemoMovies() {
+                const demoMovies = [
+                    {
+                        id: 1,
+                        title: "Дюна: Часть вторая",
+                        originalTitle: "Dune: Part Two",
+                        year: 2024,
+                        rating: 8.8,
+                        duration: "2ч 46м",
+                        description: "Продолжение эпической саги по мотивам романа Фрэнка Герберта. Пол Атрейдес объединяется с Чан и фрименами, чтобы отомстить заговорщикам, убившим его семью, и пытается предотвратить ужасное будущее, которое видит в своих снах.",
+                        genres: ["фантастика", "боевик", "драма"],
+                        director: "Дени Вильнёв",
+                        cast: ["Тимоти Шаламе", "Зендея", "Ребекка Фергюсон"],
+                        ageRating: "16+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 2,
+                        title: "Оппенгеймер",
+                        originalTitle: "Oppenheimer",
+                        year: 2023,
+                        rating: 8.3,
+                        duration: "3ч 00м",
+                        description: "История американского ученого Джулиуса Роберта Оппенгеймера и его роли в создании атомной бомбы.",
+                        genres: ["биография", "история", "драма"],
+                        director: "Кристофер Нолан",
+                        cast: ["Киллиан Мерфи", "Эмили Блант", "Мэтт Деймон"],
+                        ageRating: "16+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 3,
+                        title: "Барби",
+                        originalTitle: "Barbie",
+                        year: 2023,
+                        rating: 7.0,
+                        duration: "1ч 54м",
+                        description: "Кукла Барби, живущая в идеальном мире, начинает задумываться о смысле жизни и отправляется в реальный мир.",
+                        genres: ["комедия", "фэнтези", "приключения"],
+                        director: "Грета Гервиг",
+                        cast: ["Марго Робби", "Райан Гослинг", "Америка Феррера"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 4,
+                        title: "Миссия невыполнима 7",
+                        originalTitle: "Mission: Impossible - Dead Reckoning Part One",
+                        year: 2023,
+                        rating: 7.8,
+                        duration: "2ч 43м",
+                        description: "Итан Хант и его команда должны найти новое опасное оружие, которое может угрожать всему человечеству.",
+                        genres: ["боевик", "триллер", "приключения"],
+                        director: "Кристофер Маккуорри",
+                        cast: ["Том Круз", "Хэйли Этвелл", "Винг Реймс"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 5,
+                        title: "Человек-паук: Паутина вселенных",
+                        originalTitle: "Spider-Man: Across the Spider-Verse",
+                        year: 2023,
+                        rating: 8.7,
+                        duration: "2ч 20м",
+                        description: "Майлз Моралес отправляется в путешествие по Мультивселенной, где встречает команду Людей-пауков.",
+                        genres: ["мультфильм", "фантастика", "боевик"],
+                        director: "Жуакин Душ Сантуш",
+                        cast: ["Шамеик Мур", "Хэйли Стайнфелд", "Оскар Айзек"],
+                        ageRating: "6+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 6,
+                        title: "Стражи Галактики 3",
+                        originalTitle: "Guardians of the Galaxy Vol. 3",
+                        year: 2023,
+                        rating: 8.0,
+                        duration: "2ч 30м",
+                        description: "Команда Стражей отправляется в опасное путешествие, чтобы спасти одного из своих членов.",
+                        genres: ["фантастика", "боевик", "комедия"],
+                        director: "Джеймс Ганн",
+                        cast: ["Крис Прэтт", "Зои Салдана", "Дэйв Батиста"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 7,
+                        title: "Джон Уик 4",
+                        originalTitle: "John Wick: Chapter 4",
+                        year: 2023,
+                        rating: 7.9,
+                        duration: "2ч 49м",
+                        description: "Джон Уик открывает путь к победе над Правлением, но прежде он должен столкнуться с новым врагом.",
+                        genres: ["боевик", "триллер", "криминал"],
+                        director: "Чад Стахелски",
+                        cast: ["Киану Ривз", "Донни Йен", "Билл Скарсгард"],
+                        ageRating: "18+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 8,
+                        title: "Аватар: Путь воды",
+                        originalTitle: "Avatar: The Way of Water",
+                        year: 2022,
+                        rating: 7.6,
+                        duration: "3ч 12м",
+                        description: "Джейк Салли и Нейтири создают семью, но им приходится покинуть дом и исследовать регионы Пандоры.",
+                        genres: ["фантастика", "приключения", "боевик"],
+                        director: "Джеймс Кэмерон",
+                        cast: ["Сэм Уортингтон", "Зои Салдана", "Сигурни Уивер"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 9,
+                        title: "Интерстеллар",
+                        originalTitle: "Interstellar",
+                        year: 2014,
+                        rating: 8.6,
+                        duration: "2ч 49м",
+                        description: "Группа исследователей использует недавно обнаруженный пространственно-временной тоннель, чтобы обойти ограничения космических путешествий человека.",
+                        genres: ["фантастика", "драма", "приключения"],
+                        director: "Кристофер Нолан",
+                        cast: ["Мэттью Макконахи", "Энн Хэтэуэй", "Джессика Честейн"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 10,
+                        title: "Начало",
+                        originalTitle: "Inception",
+                        year: 2010,
+                        rating: 8.8,
+                        duration: "2ч 28м",
+                        description: "Вор, специализирующийся на краже секретов из подсознания, получает задание внедрить идею в сознание человека.",
+                        genres: ["фантастика", "боевик", "триллер"],
+                        director: "Кристофер Нолан",
+                        cast: ["Леонардо ДиКаприо", "Джозеф Гордон-Левитт", "Эллиот Пейдж"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 11,
+                        title: "Темный рыцарь",
+                        originalTitle: "The Dark Knight",
+                        year: 2008,
+                        rating: 9.0,
+                        duration: "2ч 32м",
+                        description: "Бэтмен, комиссар Гордон и прокурор Харви Дент объединяются, чтобы бороться с организованной преступностью в Готэме.",
+                        genres: ["боевик", "криминал", "драма"],
+                        director: "Кристофер Нолан",
+                        cast: ["Кристиан Бейл", "Хит Леджер", "Аарон Экхарт"],
+                        ageRating: "16+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 12,
+                        title: "Побег из Шоушенка",
+                        originalTitle: "The Shawshank Redemption",
+                        year: 1994,
+                        rating: 9.3,
+                        duration: "2ч 22м",
+                        description: "Бухгалтер Энди Дюфрейн оказывается в тюрьме Шоушенк за убийство жены, которого не совершал.",
+                        genres: ["драма", "криминал"],
+                        director: "Фрэнк Дарабонт",
+                        cast: ["Тим Роббинс", "Морган Фриман", "Боб Гантон"],
+                        ageRating: "16+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 13,
+                        title: "Криминальное чтиво",
+                        originalTitle: "Pulp Fiction",
+                        year: 1994,
+                        rating: 8.9,
+                        duration: "2ч 34м",
+                        description: "Истории жизни двух мафиози, боксера и грабителей ресторана переплетаются в Лос-Анджелесе.",
+                        genres: ["криминал", "драма"],
+                        director: "Квентин Тарантино",
+                        cast: ["Джон Траволта", "Ума Турман", "Сэмюэл Л. Джексон"],
+                        ageRating: "18+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 14,
+                        title: "Форрест Гамп",
+                        originalTitle: "Forrest Gump",
+                        year: 1994,
+                        rating: 8.8,
+                        duration: "2ч 22м",
+                        description: "История мужчины с низким IQ, который непреднамеренно влияет на ключевые события в истории США.",
+                        genres: ["драма", "мелодрама", "комедия"],
+                        director: "Роберт Земекис",
+                        cast: ["Том Хэнкс", "Робин Райт", "Гэри Синиз"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 15,
+                        title: "Матрица",
+                        originalTitle: "The Matrix",
+                        year: 1999,
+                        rating: 8.7,
+                        duration: "2ч 16м",
+                        description: "Хакер по имени Нео узнает шокирующую правду о реальности, в которой он живет.",
+                        genres: ["фантастика", "боевик"],
+                        director: "Братья Вачовски",
+                        cast: ["Киану Ривз", "Лоуренс Фишберн", "Керри-Энн Мосс"],
+                        ageRating: "16+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 16,
+                        title: "Властелин колец: Братство кольца",
+                        originalTitle: "The Lord of the Rings: The Fellowship of the Ring",
+                        year: 2001,
+                        rating: 8.8,
+                        duration: "2ч 58м",
+                        description: "Спокойный хоббит из Шира отправляется в путешествие с восемью товарищами, чтобы уничтожить Кольцо Всевластия.",
+                        genres: ["фэнтези", "приключения", "драма"],
+                        director: "Питер Джексон",
+                        cast: ["Элайджа Вуд", "Иэн Маккеллен", "Вигго Мортенсен"],
+                        ageRating: "12+",
+                        country: "Новая Зеландия",
+                        isSeries: false
+                    },
+                    {
+                        id: 17,
+                        title: "Гарри Поттер и философский камень",
+                        originalTitle: "Harry Potter and the Philosopher's Stone",
+                        year: 2001,
+                        rating: 7.6,
+                        duration: "2ч 32м",
+                        description: "Мальчик-сирота узнает, что он волшебник, и отправляется в школу чародейства и волшебства Хогвартс.",
+                        genres: ["фэнтези", "приключения", "семейный"],
+                        director: "Крис Коламбус",
+                        cast: ["Дэниел Рэдклифф", "Эмма Уотсон", "Руперт Гринт"],
+                        ageRating: "6+",
+                        country: "Великобритания",
+                        isSeries: false
+                    },
+                    {
+                        id: 18,
+                        title: "Звездные войны: Эпизод IV - Новая надежда",
+                        originalTitle: "Star Wars: Episode IV - A New Hope",
+                        year: 1977,
+                        rating: 8.6,
+                        duration: "2ч 1м",
+                        description: "Люк Скайуокер присоединяется к силам повстанцев, чтобы спасти принцессу Лею и помочь спасти галактику.",
+                        genres: ["фантастика", "боевик", "приключения"],
+                        director: "Джордж Лукас",
+                        cast: ["Марк Хэмилл", "Харрисон Форд", "Кэрри Фишер"],
+                        ageRating: "6+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 19,
+                        title: "Титаник",
+                        originalTitle: "Titanic",
+                        year: 1997,
+                        rating: 7.9,
+                        duration: "3ч 14м",
+                        description: "Семнадцатилетняя аристократка влюбляется в доброго, но бедного художника на борту роскошного лайнера.",
+                        genres: ["драма", "мелодрама"],
+                        director: "Джеймс Кэмерон",
+                        cast: ["Леонардо ДиКаприо", "Кейт Уинслет", "Билли Зейн"],
+                        ageRating: "12+",
+                        country: "США",
+                        isSeries: false
+                    },
+                    {
+                        id: 20,
+                        title: "Король Лев",
+                        originalTitle: "The Lion King",
+                        year: 1994,
+                        rating: 8.5,
+                        duration: "1ч 28м",
+                        description: "Львенок Симба предает свой народ, но должен вернуться, чтобы занять свое место короля.",
+                        genres: ["мультфильм", "драма", "приключения"],
+                        director: "Роджер Аллерс",
+                        cast: ["Мэттью Бродерик", "Джеймс Эрл Джонс", "Джереми Айронс"],
+                        ageRating: "0+",
+                        country: "США",
+                        isSeries: false
+                    }
+                ];
+                
+                // Добавляем еще фильмы
+                const additionalMovies = [
+                    {title: "Пираты Карибского моря", year: 2003, rating: 8.0, genres: ["приключения", "фэнтези", "боевик"]},
+                    {title: "Мстители: Финал", year: 2019, rating: 8.4, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Железный человек", year: 2008, rating: 7.9, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Терминатор 2: Судный день", year: 1991, rating: 8.6, genres: ["фантастика", "боевик", "триллер"]},
+                    {title: "Назад в будущее", year: 1985, rating: 8.5, genres: ["фантастика", "комедия", "приключения"]},
+                    {title: "Парк юрского периода", year: 1993, rating: 8.2, genres: ["фантастика", "приключения", "триллер"]},
+                    {title: "Чужой", year: 1979, rating: 8.5, genres: ["ужасы", "фантастика", "триллер"]},
+                    {title: "Молчание ягнят", year: 1991, rating: 8.6, genres: ["триллер", "криминал", "детектив"]},
+                    {title: "Список Шиндлера", year: 1993, rating: 9.0, genres: ["драма", "история", "биография"]},
+                    {title: "Славные парни", year: 1990, rating: 8.7, genres: ["криминал", "драма", "биография"]},
+                    {title: "Зеленая миля", year: 1999, rating: 8.6, genres: ["драма", "фэнтези", "криминал"]},
+                    {title: "Пятый элемент", year: 1997, rating: 7.7, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Леон", year: 1994, rating: 8.5, genres: ["боевик", "криминал", "драма"]},
+                    {title: "Пианист", year: 2002, rating: 8.5, genres: ["драма", "биография", "музыка"]},
+                    {title: "Престиж", year: 2006, rating: 8.5, genres: ["драма", "триллер", "детектив"]},
+                    {title: "Остров проклятых", year: 2010, rating: 8.2, genres: ["триллер", "детектив", "драма"]},
+                    {title: "Гравитация", year: 2013, rating: 7.7, genres: ["фантастика", "триллер", "драма"]},
+                    {title: "Марсианин", year: 2015, rating: 8.0, genres: ["фантастика", "приключения", "драма"]},
+                    {title: "Бегущий по лезвию 2049", year: 2017, rating: 8.0, genres: ["фантастика", "триллер", "драма"]},
+                    {title: "Прибытие", year: 2016, rating: 7.9, genres: ["фантастика", "драма", "триллер"]},
+                    {title: "Ла-Ла Ленд", year: 2016, rating: 8.0, genres: ["драма", "мелодрама", "мюзикл"]},
+                    {title: "Форма воды", year: 2017, rating: 7.3, genres: ["драма", "фэнтези", "мелодрама"]},
+                    {title: "Рома", year: 2018, rating: 7.7, genres: ["драма"]},
+                    {title: "Паразиты", year: 2019, rating: 8.6, genres: ["драма", "комедия", "триллер"]},
+                    {title: "Джокер", year: 2019, rating: 8.4, genres: ["триллер", "драма", "криминал"]},
+                    {title: "1917", year: 2019, rating: 8.2, genres: ["драма", "военный"]},
+                    {title: "Черная пантера", year: 2018, rating: 7.3, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Доктор Стрэндж", year: 2016, rating: 7.5, genres: ["фантастика", "боевик", "фэнтези"]},
+                    {title: "Капитан Америка: Гражданская война", year: 2016, rating: 7.8, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Человек-муравей", year: 2015, rating: 7.3, genres: ["фантастика", "боевик", "комедия"]},
+                    {title: "Стражи Галактики", year: 2014, rating: 8.0, genres: ["фантастика", "боевик", "комедия"]},
+                    {title: "Чудо-женщина", year: 2017, rating: 7.4, genres: ["фантастика", "боевик", "приключения"]},
+                    {title: "Аквамен", year: 2018, rating: 7.0, genres: ["фантастика", "боевик", "приключения"]}
+                ];
+                
+                let id = 21;
+                additionalMovies.forEach(movieData => {
+                    demoMovies.push({
+                        id: id++,
+                        title: movieData.title,
+                        originalTitle: movieData.title,
+                        year: movieData.year,
+                        rating: movieData.rating,
+                        duration: `${Math.floor(Math.random() * 2) + 1}ч ${Math.floor(Math.random() * 60)}м`,
+                        description: `Захватывающий фильм "${movieData.title}". История, которая не оставит вас равнодушными.`,
+                        genres: movieData.genres,
+                        director: "Известный режиссер",
+                        cast: ["Актер 1", "Актер 2", "Актер 3"],
+                        ageRating: `${12 + Math.floor(Math.random() * 6)}+`,
+                        country: ["США", "Великобритания", "Россия", "Франция", "Япония"][Math.floor(Math.random() * 5)],
+                        isSeries: Math.random() > 0.9,
+                        seasons: Math.random() > 0.9 ? Math.floor(Math.random() * 5) + 1 : null
+                    });
+                });
+                
+                return demoMovies;
+            }
+            
+            // Инициализация завершена
+            console.log("Демо-данные загружены");
+        })();
+    </script>
+    
+    <!-- Service Worker для PWA -->
+    <script>
+        // Создание простого Service Worker для PWA функционала
+        if ('serviceWorker' in navigator) {
+            // Создаем скрипт Service Worker
+            const serviceWorkerScript = `
+                self.addEventListener('install', (event) => {
+                    console.log('Service Worker установлен');
+                    self.skipWaiting();
+                });
+
+                self.addEventListener('activate', (event) => {
+                    console.log('Service Worker активирован');
+                    event.waitUntil(clients.claim());
+                });
+
+                self.addEventListener('fetch', (event) => {
+                    // Просто пропускаем все запросы
+                    event.respondWith(fetch(event.request));
+                });
+            `;
+
+            // Создаем blob URL для Service Worker
+            const blob = new Blob([serviceWorkerScript], { type: 'application/javascript' });
+            const serviceWorkerURL = URL.createObjectURL(blob);
+
+            // Регистрируем Service Worker
+            navigator.serviceWorker.register(serviceWorkerURL)
+                .then(registration => {
+                    console.log('Service Worker зарегистрирован:', registration.scope);
+                    
+                    // Проверяем, можем ли предложить установку PWA
+                    if (registration.waiting) {
+                        showPWAInstallPrompt();
+                    }
+                    
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        if (newWorker) {
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    showPWAInstallPrompt();
+                                }
+                            });
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.log('Ошибка регистрации Service Worker:', error);
+                });
+        }
+
+        // Создание manifest для PWA
+        const manifest = {
+            "name": "StreamCinema",
+            "short_name": "StreamCinema",
+            "description": "Онлайн-кинотеатр с тысячами фильмов и сериалов",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#141414",
+            "theme_color": "#E50914",
+            "icons": [
+                {
+                    "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 fill=%22%23E50914%22>🎬</text></svg>",
+                    "sizes": "192x192",
+                    "type": "image/svg+xml"
+                }
+            ]
+        };
+
+        // Создаем ссылку на manifest
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        
+        // Устанавливаем manifest в head
+        const manifestLink = document.getElementById('manifest');
+        if (manifestLink) {
+            manifestLink.href = manifestURL;
+        }
+        
+        // Функции для PWA prompt
+        function showPWAInstallPrompt() {
+            const prompt = document.getElementById('pwa-install-prompt');
+            if (prompt) {
+                prompt.classList.add('active');
+            }
+        }
+        
+        function hidePWAInstallPrompt() {
+            const prompt = document.getElementById('pwa-install-prompt');
+            if (prompt) {
+                prompt.classList.remove('active');
+            }
+        }
+        
+        function installPWA() {
+            // В реальном приложении здесь была бы установка PWA
+            alert('В реальном приложении здесь была бы установка PWA');
+            hidePWAInstallPrompt();
+        }
+    </script>
+</body>
+</html>
